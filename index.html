@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16324f">
+<title>Kişi Defteri</title>
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#16324f;--mute:#6b7d90;--line:#dde4ec;--acc:#1b6ca8;--acc-ink:#fff;--danger:#c23b3b;--shadow:0 1px 2px rgba(22,50,79,.08),0 6px 18px rgba(22,50,79,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1a27;--card:#16273a;--ink:#e8eef5;--mute:#8da2b8;--line:#243a52;--acc:#4aa3e0;--acc-ink:#07182a;--danger:#ef7a7a;--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:110px}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 14px}
+@media (prefers-color-scheme:dark){header{background:#0a1420}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.2px}
+.count{font-size:13px;opacity:.75}
+.icon-btn{background:rgba(255,255,255,.14);border:0;color:#fff;width:42px;height:42px;border-radius:12px;font-size:20px;cursor:pointer}
+.search{margin-top:12px;width:100%;border:0;border-radius:12px;padding:12px 14px;font:inherit;background:rgba(255,255,255,.14);color:#fff;outline:0}
+.search::placeholder{color:rgba(255,255,255,.65)}
+main{padding:12px 14px;max-width:640px;margin:0 auto}
+.letter{font-size:13px;font-weight:700;color:var(--acc);margin:16px 6px 6px}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:8px;box-shadow:var(--shadow)}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:17px}
+.info{flex:1;min-width:0}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act{display:flex;gap:4px}
+.act button,.act a{width:38px;height:38px;border-radius:10px;border:0;background:transparent;color:var(--mute);font-size:18px;display:grid;place-items:center;text-decoration:none;cursor:pointer}
+.act button:active,.act a:active{background:var(--line)}
+.empty{text-align:center;color:var(--mute);padding:56px 24px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);height:56px;padding:0 22px;border:0;border-radius:28px;background:var(--acc);color:var(--acc-ink);font:600 16px inherit;font-family:inherit;box-shadow:0 8px 22px rgba(27,108,168,.4);cursor:pointer}
+.sheet-bg{position:fixed;inset:0;background:rgba(8,20,34,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:640px;background:var(--card);border-radius:22px 22px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom,0px) + 20px);animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet h2{margin:0 0 14px;font-size:19px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px}
+input[type=text],input[type=tel],textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font:inherit;outline:0}
+input:focus,textarea:focus{border-color:var(--acc)}
+.row{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;border:0;border-radius:12px;padding:14px;font:600 16px inherit;font-family:inherit;cursor:pointer;background:var(--line);color:var(--ink)}
+.btn.pri{background:var(--acc);color:var(--acc-ink)}
+.btn.dng{background:transparent;color:var(--danger);border:1.5px solid var(--danger)}
+.menu-list{display:grid;gap:8px}
+.menu-list .btn{text-align:left;display:flex;align-items:center;gap:10px}
+.hint{font-size:13px;color:var(--mute);margin:12px 2px 0}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Kişi Defteri</h1><div class="count" id="count"></div></div>
+    <button class="icon-btn" id="menuBtn" aria-label="Menü">⋮</button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="İsim veya telefon ara" autocomplete="off">
+</header>
+
+<main id="list"></main>
+<button class="fab" id="addBtn">+ Kişi ekle</button>
+
+<div class="sheet-bg" id="formBg"><div class="sheet" role="dialog" aria-label="Kişi">
+  <h2 id="formTitle">Yeni kişi</h2>
+  <label for="fName">İsim</label><input id="fName" type="text" autocomplete="off">
+  <button class="btn" id="pasteBtn" style="margin-top:8px;width:100%;flex:none">📋 Panodan yapıştır</button>
+  <label for="fPhone">Telefon (isteğe bağlı)</label><input id="fPhone" type="tel" autocomplete="off">
+  <label for="fNote">Not (isteğe bağlı)</label><textarea id="fNote" rows="2"></textarea>
+  <div class="row"><button class="btn dng" id="delBtn" style="display:none">Sil</button><button class="btn" id="cancelBtn">Kapat</button><button class="btn" id="saveNewBtn">Ekle + yeni</button><button class="btn pri" id="saveBtn">Kaydet</button></div>
+</div></div>
+
+<div class="sheet-bg" id="menuBg"><div class="sheet" role="dialog" aria-label="Menü">
+  <h2>Dosya işlemleri</h2>
+  <div class="menu-list">
+    <button class="btn" id="impGoogle">📥 Google kişilerini içe aktar (.csv / .vcf)</button>
+    <button class="btn" id="impJson">📂 JSON dosyasını yükle</button>
+    <button class="btn" id="copyBm">🔖 Hızlı ekleme yer imi kodunu kopyala</button>
+    <button class="btn" id="copyJson">📋 JSON'u panoya kopyala</button>
+    <button class="btn" id="expJson">💾 JSON olarak kaydet (kisiler.json)</button>
+    <button class="btn" id="clearAll">🗑 Tüm kişileri sil</button>
+  </div>
+  <p class="hint">Kişiler bu cihazda otomatik saklanır. Yedek için JSON dosyasını kaydedin. Google kişilerini contacts.google.com → Dışa aktar → Google CSV ile alabilirsiniz.</p>
+  <div class="row"><button class="btn" id="menuClose">Kapat</button></div>
+</div></div>
+
+<input type="file" id="fileG" accept=".csv,.vcf,text/csv,text/vcard,text/x-vcard" hidden>
+<input type="file" id="fileJ" accept=".json,application/json" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = "kisiDefteri.v1";
+let people = [];
+let editId = null;
+const $ = id => document.getElementById(id);
+
+function load(){ try{ people = JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ people = []; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(people)); }catch(e){ toast("Kaydedilemedi: depolama kapalı"); } }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const norm = s => (s||"").toLocaleLowerCase("tr").trim();
+const keyOf = p => norm(p.name) + "|" + (p.phone||"").replace(/\D/g,"");
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove("show"),2200); }
+function hue(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%360; return h; }
+function esc(s){ return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function render(){
+  const q = norm($("q").value);
+  const rows = people.filter(p => !q || norm(p.name).includes(q) || (p.phone||"").includes(q) || norm(p.note).includes(q))
+    .sort((a,b)=>a.name.localeCompare(b.name,"tr"));
+  $("count").textContent = people.length + " kişi";
+  if(!rows.length){
+    $("list").innerHTML = people.length
+      ? '<div class="empty"><b>Sonuç yok</b>Aramayı değiştirin.</div>'
+      : '<div class="empty"><b>Henüz kişi yok</b>“Kişi ekle” ile başlayın veya menüden Google kişilerini içe aktarın.</div>';
+    return;
+  }
+  let html = "", last = "";
+  for(const p of rows){
+    const L = (p.name[0]||"#").toLocaleUpperCase("tr");
+    if(L !== last){ html += `<div class="letter">${esc(L)}</div>`; last = L; }
+    const call = p.phone ? `<a href="tel:${esc(p.phone.replace(/[^\d+]/g,""))}" aria-label="Ara">📞</a>` : "";
+    html += `<div class="item"><div class="av" style="background:hsl(${hue(p.name)} 45% 40%)">${esc(L)}</div>
+      <div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${esc(p.phone || p.note || "")}</div></div>
+      <div class="act">${call}<button data-edit="${p.id}" aria-label="Düzenle">✎</button></div></div>`;
+  }
+  $("list").innerHTML = html;
+}
+
+function openForm(id){
+  editId = id || null;
+  const p = people.find(x=>x.id===id) || {name:"",phone:"",note:""};
+  $("formTitle").textContent = id ? "Kişiyi düzenle" : "Yeni kişi";
+  $("fName").value = p.name; $("fPhone").value = p.phone||""; $("fNote").value = p.note||"";
+  $("delBtn").style.display = id ? "" : "none"; $("saveNewBtn").style.display = id ? "none" : "";
+  $("formBg").classList.add("open");
+  setTimeout(()=>$("fName").focus(),50);
+}
+const closeForm = () => $("formBg").classList.remove("open");
+
+function saveForm(keepOpen){
+  const name = $("fName").value.trim();
+  if(!name){ toast("İsim boş olamaz"); $("fName").focus(); return; }
+  const data = {name, phone:$("fPhone").value.trim(), note:$("fNote").value.trim()};
+  if(editId){ Object.assign(people.find(x=>x.id===editId), data); toast("Güncellendi"); }
+  else {
+    if(people.some(p=>keyOf(p)===keyOf(data))){ toast("Bu kişi zaten kayıtlı"); return; }
+    people.push({id:uid(), ...data, added:new Date().toISOString()}); toast("Eklendi");
+  }
+  save(); render();
+  if(keepOpen===true && !editId){ $("fName").value=""; $("fPhone").value=""; $("fNote").value=""; $("fName").focus(); } else closeForm();
+}
+
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text],{type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
+function parseCSV(text){
+  const rows=[]; let row=[], f="", q=false;
+  text = text.replace(/^\uFEFF/,"");
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c=='"'){ if(text[i+1]=='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c=='"') q=true;
+    else if(c==","){ row.push(f); f=""; }
+    else if(c=="\n"||c=="\r"){ if(c=="\r"&&text[i+1]=="\n")i++; row.push(f); f=""; if(row.some(x=>x))rows.push(row); row=[]; }
+    else f+=c;
+  }
+  row.push(f); if(row.some(x=>x)) rows.push(row);
+  return rows;
+}
+
+function fromCSV(text){
+  const rows = parseCSV(text); if(rows.length<2) return [];
+  const h = rows[0].map(x=>norm(x));
+  const find = (...re) => h.findIndex(x => re.some(r=>r.test(x)));
+  const iName = find(/^name$/,/^görünen ad$/,/^display name$/);
+  const iFirst = find(/^first name$/,/^given name$/,/^ad$/);
+  const iMid = find(/^middle name$/,/^additional name$/,/^ikinci ad$/);
+  const iLast = find(/^last name$/,/^family name$/,/^soyadı$/,/^soyad$/);
+  const iPhone = find(/^phone 1 - value$/,/^telefon 1 - değer$/,/^phone 1 - value$/,/phone.*value/,/telefon.*değer/);
+  const iNote = find(/^notes?$/,/^notlar$/);
+  return rows.slice(1).map(r=>{
+    let name = (iName>=0 ? r[iName] : "").trim();
+    if(!name) name = [iFirst,iMid,iLast].map(i=>i>=0?(r[i]||"").trim():"").filter(Boolean).join(" ");
+    return {name, phone:(iPhone>=0?r[iPhone]:"").split(":::")[0].trim(), note:(iNote>=0?r[iNote]:"").trim()};
+  }).filter(p=>p.name);
+}
+
+function fromVCF(text){
+  const out=[]; const cards = text.replace(/\r/g,"").replace(/\n[ \t]/g,"").split(/BEGIN:VCARD/i).slice(1);
+  for(const c of cards){
+    const fn = (c.match(/^FN[^:]*:(.*)$/mi)||[])[1];
+    const n = (c.match(/^N[^:]*:(.*)$/mi)||[])[1];
+    const name = (fn || (n||"").split(";").reverse().join(" ")).trim();
+    const tel = ((c.match(/^TEL[^:]*:(.*)$/mi)||[])[1]||"").trim();
+    if(name) out.push({name, phone:tel, note:""});
+  }
+  return out;
+}
+
+function mergeIn(list){
+  const seen = new Set(people.map(keyOf)); let n=0;
+  for(const p of list){
+    if(!p.name) continue;
+    const k = keyOf(p); if(seen.has(k)) continue;
+    seen.add(k); people.push({id:uid(), name:p.name, phone:p.phone||"", note:p.note||"", added:new Date().toISOString()}); n++;
+  }
+  save(); render();
+  toast(n + " yeni kişi eklendi" + (list.length-n>0 ? ", " + (list.length-n) + " tekrar atlandı" : ""));
+}
+
+function readFile(file, cb){ const r=new FileReader(); r.onload=()=>cb(String(r.result)); r.readAsText(file,"utf-8"); }
+
+$("fileG").onchange = e => { const f=e.target.files[0]; if(!f) return;
+  readFile(f, t => { const list = /\.vcf$/i.test(f.name) || /BEGIN:VCARD/i.test(t) ? fromVCF(t) : fromCSV(t);
+    list.length ? mergeIn(list) : toast("Dosyada kişi bulunamadı"); }); e.target.value=""; $("menuBg").classList.remove("open"); };
+
+$("fileJ").onchange = e => { const f=e.target.files[0]; if(!f) return;
+  readFile(f, t => { try{ const d=JSON.parse(t); const arr=Array.isArray(d)?d:(d.people||[]); mergeIn(arr); }
+    catch(err){ toast("Geçersiz JSON dosyası"); } }); e.target.value=""; $("menuBg").classList.remove("open"); };
+
+$("addBtn").onclick = () => openForm();
+$("saveBtn").onclick = () => saveForm(false);
+$("saveNewBtn").onclick = () => saveForm(true);
+$("pasteBtn").onclick = () => { navigator.clipboard.readText().then(t => { $("fName").value = t.trim().split(/\n/)[0].slice(0,120); $("fName").focus(); }).catch(() => toast("Pano okunamadı, alana uzun basıp yapıştırın")); };
+$("copyJson").onclick = () => { const t = JSON.stringify({version:1, people}, null, 2); navigator.clipboard.writeText(t).then(() => toast("JSON panoya kopyalandı")).catch(() => toast("Kopyalanamadı")); };
+$("cancelBtn").onclick = closeForm;
+$("delBtn").onclick = () => { if(confirm("Bu kişi silinsin mi?")){ people = people.filter(p=>p.id!==editId); save(); render(); closeForm(); toast("Silindi"); } };
+$("list").onclick = e => { const b=e.target.closest("[data-edit]"); if(b) openForm(b.dataset.edit); };
+$("q").oninput = render;
+$("menuBtn").onclick = () => $("menuBg").classList.add("open");
+$("menuClose").onclick = () => $("menuBg").classList.remove("open");
+$("impGoogle").onclick = () => $("fileG").click();
+$("impJson").onclick = () => $("fileJ").click();
+$("expJson").onclick = () => { download("kisiler.json", JSON.stringify({version:1, exported:new Date().toISOString(), people}, null, 2), "application/json"); toast("kisiler.json kaydedildi"); };
+$("clearAll").onclick = () => { if(confirm("Tüm kişiler silinsin mi? Bu işlem geri alınamaz.")){ people=[]; save(); render(); $("menuBg").classList.remove("open"); toast("Liste temizlendi"); } };
+for(const id of ["formBg","menuBg"]) $(id).addEventListener("click", e => { if(e.target.id===id) $(id).classList.remove("open"); });
+$("fName").addEventListener("keydown", e => { if(e.key==="Enter") saveForm(true); });
+
+function fromHash(){
+  if(location.hash === "#ekle-pano"){
+    history.replaceState(null,"",location.pathname+location.search);
+    openForm();
+    navigator.clipboard.readText().then(t => { const n = t.trim().split(/\n/)[0].slice(0,120); if(n) $("fName").value = n; else toast("Pano boş"); }).catch(() => toast("Panodan yapıştır düğmesine dokunun"));
+    return;
+  }
+  const m = location.hash.match(/^#ekle-([0-9a-f]+)$/);
+  if(!m || m[1].length % 2) return;
+  try{
+    const bytes = new Uint8Array(m[1].match(/../g).map(h=>parseInt(h,16)));
+    const name = new TextDecoder().decode(bytes).trim().replace(/\s+/g," ");
+    if(name){ openForm(); $("fName").value = name; }
+  }catch(e){}
+  history.replaceState(null,"",location.pathname+location.search);
+}
+$("copyBm").onclick = () => {
+  const u = location.href.split("#")[0].split("?")[0];
+  const code = "javascript:(function(){var t=(window.getSelection()+'').trim();var h='';new TextEncoder().encode(t.slice(0,120)).forEach(function(x){h+=('0'+x.toString(16)).slice(-2)});var u='" + u + "#ekle-'+(h||'pano');if(!window.open(u,'kisidefteri'))location.href=u})()";
+  navigator.clipboard.writeText(code).then(() => toast("Yer imi kodu kopyalandı")).catch(() => toast("Kopyalanamadı"));
+};
+window.addEventListener("hashchange", fromHash);
+
+load(); render(); fromHash();
+</script>
+</body>
+</html>
